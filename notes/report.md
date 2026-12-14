@@ -2,7 +2,8 @@
 
 **결론: 판 · 기능 중심 테스트(17개 통과) · 데이터 개수는 확인했다. 다만 눈으로 본 화면과 데이터 내용은 확인하지 못했고, 고정 시점의 기대값이 승급 전 것인지는 증명하지 못한다. 그래서 「완료」는 사람이 정한다.** 이 보고를 쓰는 동안 앱 코드 · 테스트 · 기대값 · 실제 DB는 고치지 않았다.
 
-- 쓴 파일: 이 파일 하나. (`notes/keep.md` · `notes/decisions.md` · `tests/expected/README.md`는 이전에 **Claude가 초안으로 만든** 것이다. 사람이 만든 기록이 아니다.)
+- 쓴 파일: 이 파일 하나. `notes/decisions.md`는 **사용자가 내린 판단**으로 읽고 줄마다 실제와 대조했다(아래 「판단 대조」). 이 파일은 고치지 않았다. 다만 파일 첫머리가 아직 「초안: 사람이 직접 쓴 기록이 아니다」라고 적혀 있고 확정(✔) 칸이 비어 있다. 이 문구는 제가 처음 만들 때 넣은 것이라, 사용자가 직접 고치거나 알려 주면 맞추겠다.
+- `notes/keep.md` · `tests/expected/README.md`는 이전에 Claude가 초안으로 만든 것이다.
 - 확인하려고 새로 만든 것: `.venv312`(Python 3.12.16 + `requirements/base.txt` 설치). `.gitignore`가 `.venv*/`를 무시하므로 커밋 대상이 아니다. `.venv`(원본 가상환경)는 이번에도 건드리지 않았다.
 - 「원본」은 태그 `legacy-start`(`8ffc78e`)와 원본 기록 `bakerydemo/tests/golden_legacy.json`이다. 원본 서버를 다시 돌려 확인한 것은 없다.
 - 「유저 결과」 칸: **달라짐**(유저가 보는 결과가 다름) · **같음** · **모름**(확인 못 함).
@@ -76,6 +77,18 @@
 | 기준 태그 | `legacy-start` = `8ffc78e` | 그대로 | `git rev-parse legacy-start HEAD origin/main` → `8ffc78e…` / `f4b15f8…` / `f4b15f8…` | 안 건드림 |
 | 승급 커밋 | — | `56c87c6` + 메모 `f4b15f8`, 원격 `origin/main`과 같음 | 위 명령, `git push` 출력 | 사용자 요청으로 Claude가 커밋 · push했다 |
 | 작업 트리 | — | 이 보고 수정 전까지 깨끗함 | `git status --short` 출력 없음 | 이 파일 수정은 아직 미커밋 |
+
+## 6. 판단 대조 (`notes/decisions.md` 7줄 ↔ 실제)
+
+| # | 사용자의 판단 | 실제 | 지켰나 | 근거 | 직접 확인 방법 |
+|---|---|---|---|---|---|
+| 1 | 목표 Wagtail 8.1 · Django 6 · Python 3.12, 한 번에 올린다 | Wagtail 8.1.1 · Django 6.1.4 · Python 3.12.16 | 지켰다 | `.venv312`의 `import` 출력 → `3.12.16 6.1.4 8.1.1` | — |
+| 2 | 테스트가 실패하면 테스트와 기대값은 두고 멈춘다 | 실패한 테스트가 없었다. 테스트 · 기대값 파일은 바뀌지 않았다 | 지켰다 | `manage.py test` → `Ran 17 tests … OK`, `git status --short` 깨끗함 | — |
+| 3 | 기대값은 2022 원본이 실제로 낸 출력이다 | 승급 전 출력임을 **증명하지 못함**. `golden_legacy.json`이 승급 변경과 같은 커밋(`56c87c6`)에 처음 들어왔다 | **모름** | `git log --follow -- bakerydemo/tests/golden_legacy.json` | `.venv-legacy`로 원본 앱을 돌려 값을 다시 뽑아 비교 |
+| 4 | `.venv312`는 키트 Python 3.12로 만든다. 원본 `.venv`와 `legacy-start`는 건드리지 않는다 | `.venv312`는 키트 3.12.16으로 만들었다. `legacy-start`는 `8ffc78e` 그대로. **`.venv`는 건드렸다** — 제가 `bootstrap.py app`을 돌려 패키지가 지워졌다(`Lib\site-packages` 없음) | **절반만** | `git rev-parse legacy-start` → `8ffc78e…`, `Test-Path .venv\Lib\site-packages\django` → `False` | 원본 `.venv`는 이미 3.12로 다시 만들어진 뒤였다(`.venv-legacy`가 따로 있다). 필요하면 `.venv`를 `.venv312`와 같게 다시 설치 |
+| 5 | 실제 DB는 서버를 끈 뒤 올린다. 백업은 저장소 밖(`..\bakerydemodb.before`)에 둔다 | 서버는 껐고 백업은 저장소 밖에 있다. 그러나 백업은 **올린 뒤**의 복사본이다(마이그레이션 247개 적용 상태, 16:48) | **절반만** | `Get-FileHash` 두 파일 일치, 이전 확인의 `django_migrations` 조회 | 2022 원본 DB를 따로 보관했다면 그것이 승급 전 백업이다 |
+| 6 | 커밋과 태그는 사람이 한다(단 「git에 제출」 요청은 예외) | 커밋 `56c87c6` · `f4b15f8` · `540b83e`를 Claude가 했다. 태그는 만들지 않았다 | 요청에 따른 예외 | `git log --oneline -4` | — |
+| 7 | 이력이 섞여도 된다. `app`은 같은 저장소의 `app` 브랜치에 올린다 | 원격 `main` = bakerydemo, `app` = 오늘의 빵 | 지켰다 | `git ls-remote origin` | — |
 
 ## 달라진 줄과 받아들일지 정할 것
 
